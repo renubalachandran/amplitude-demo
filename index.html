@@ -213,197 +213,222 @@
     // simple UI status helper (replaces earlier amplitude.updateStatus calls)
     const statusEl = document.getElementById('status');
     const setStatus = (msg, ok = true) => {
-      statusEl.innerHTML = '<strong>Status:</strong> ' + msg;
+      statusEl.innerHTML = '<strong>Status:</strong> ';
+      const textNode = document.createTextNode(msg);
+      statusEl.appendChild(textNode);
       statusEl.style.background = ok ? '#28a745' : '#dc3545';
     };
 
-    // guard for SDK presence (ad-blockers/CSP can block the script)
-    window.addEventListener('load', () => {
-      if (typeof window.amplitude === 'undefined') {
-        setStatus('SDK failed to load (CSP or blocker?)', false);
-        console.error('Amplitude snippet not available. Allow cdn.amplitude.com.');
-      } else {
-        setStatus('SDK loaded ✔ — sending Page Loaded…');
+    const amplitudeAvailable = () => typeof window.amplitude !== 'undefined';
+    const reportMissingSdk = () => {
+      setStatus('SDK failed to load (CSP or blocker?)', false);
+      console.error('Amplitude snippet not available. Allow cdn.amplitude.com.');
+    };
+
+    let analyticsInitialized = false;
+
+    const bootstrapAnalytics = () => {
+      if (analyticsInitialized) {
+        return;
       }
-    });
 
-    // --- keep your initialization shape ---
-    amplitude.init('3e8cebcf657c6ae69f9fd1d7ecbffcf3', null, {
-      autocapture: {
-        attribution: true,
-        pageViews: true,
-        sessions: true,
-        formInteractions: true,
-        fileDownloads: true,
-        elementInteractions: true,
-        pageUrlEnrichment: true,
-        webVitals: true,
-      },
-    });
-
-    // Example: Page Loaded
-    amplitude.track('Page Loaded', {
-      page: 'demo',
-      url: window.location.href,
-      referrer: document.referrer,
-      timestamp: new Date().toISOString()
-    });
-
-    // ===== EXAMPLES (pre-instrumented) =====
-    document.getElementById('ex-page').onclick = () => {
-      amplitude.track('Page Viewed', { page_name: 'Home', path: location.hash || '/' });
-      setStatus('Tracked: Page Viewed');
-    };
-
-    document.getElementById('ex-product').onclick = () => {
-      amplitude.track('Product Viewed', {
-        product_id: 'coffee_espresso',
-        category: 'Coffee',
-        price: 4.5
-      });
-      setStatus('Tracked: Product Viewed');
-    };
-
-    document.getElementById('ex-identify').onclick = () => {
-      amplitude.setUserId('jane@example.com');
-      const identify = new amplitude.Identify().set('plan', 'starter').set('region', 'NA');
-      amplitude.identify(identify);
-      setStatus('Identify sent for jane@example.com');
-    };
-
-    document.getElementById('ex-group').onclick = () => {
-      const orgId = 'acme-inc';
-      amplitude.setGroup('orgId', orgId);
-      const g = new amplitude.Identify().set('plan_tier', 'pro').set('seats', 25);
-      amplitude.groupIdentify('orgId', orgId, g);
-      setStatus('Group set: orgId=acme-inc');
-    };
-
-    document.getElementById('ex-revenue').onclick = () => {
-      const rev = new amplitude.Revenue()
-        .setProductId('coffee_espresso')
-        .setPrice(4.5)
-        .setQuantity(1)
-        .setRevenueType('order');
-      amplitude.revenue(rev);
-      setStatus('Revenue: coffee_espresso x1 @ 4.5');
-    };
-
-    document.getElementById('flush').onclick = () => {
-      if (typeof amplitude.flush === 'function') {
-        amplitude.flush();
+      if (!amplitudeAvailable()) {
+        reportMissingSdk();
+        return;
       }
-      setStatus('Flush called 🚚');
-    };
 
-    // ===== EXAMPLE: Navigation link tracking =====
-    document.querySelectorAll('.nav-links a').forEach(link => {
-      link.addEventListener('click', function () {
-        amplitude.track('Link Clicked', {
-          link_text: this.textContent,
-          link_href: this.href,
-          is_external: this.target === '_blank'
+      analyticsInitialized = true;
+      setStatus('SDK loaded ✔ — sending Page Loaded…');
+
+      // --- keep your initialization shape ---
+      amplitude.init('3e8cebcf657c6ae69f9fd1d7ecbffcf3', null, {
+        autocapture: {
+          attribution: true,
+          pageViews: true,
+          sessions: true,
+          formInteractions: true,
+          fileDownloads: true,
+          elementInteractions: true,
+          pageUrlEnrichment: true,
+          webVitals: true,
+        },
+      });
+
+      // Example: Page Loaded
+      amplitude.track('Page Loaded', {
+        page: 'demo',
+        url: window.location.href,
+        referrer: document.referrer,
+        timestamp: new Date().toISOString()
+      });
+
+      // ===== EXAMPLES (pre-instrumented) =====
+      document.getElementById('ex-page').onclick = () => {
+        amplitude.track('Page Viewed', { page_name: 'Home', path: location.hash || '/' });
+        setStatus('Tracked: Page Viewed');
+      };
+
+      document.getElementById('ex-product').onclick = () => {
+        amplitude.track('Product Viewed', {
+          product_id: 'coffee_espresso',
+          category: 'Coffee',
+          price: 4.5
         });
-        setStatus(`Tracked: Link Clicked (${this.textContent})`);
-      });
-    });
+        setStatus('Tracked: Product Viewed');
+      };
 
-    // ===== EXAMPLE: Form + field changes =====
-    document.getElementById('demo-form').addEventListener('submit', function (e) {
-      e.preventDefault();
-      const formData = new FormData(this);
-      const formObject = Object.fromEntries(formData.entries());
-      amplitude.track('Form Submitted', {
-        form_data: formObject,
-        form_fields_count: Object.keys(formObject).length
-      });
-      setStatus('Tracked: Form Submitted');
-    });
+      document.getElementById('ex-identify').onclick = () => {
+        amplitude.setUserId('jane@example.com');
+        const identify = new amplitude.Identify().set('plan', 'starter').set('region', 'NA');
+        amplitude.identify(identify);
+        setStatus('Identify sent for jane@example.com');
+      };
 
-    document.querySelectorAll('input, select, textarea').forEach(field => {
-      field.addEventListener('change', function () {
-        amplitude.track('Form Field Changed', {
-          field_name: this.name || this.id,
-          field_type: this.type || this.tagName.toLowerCase(),
-          field_value_length: (this.value || '').length
+      document.getElementById('ex-group').onclick = () => {
+        const orgId = 'acme-inc';
+        amplitude.setGroup('orgId', orgId);
+        const g = new amplitude.Identify().set('plan_tier', 'pro').set('seats', 25);
+        amplitude.groupIdentify('orgId', orgId, g);
+        setStatus('Group set: orgId=acme-inc');
+      };
+
+      document.getElementById('ex-revenue').onclick = () => {
+        const rev = new amplitude.Revenue()
+          .setProductId('coffee_espresso')
+          .setPrice(4.5)
+          .setQuantity(1)
+          .setRevenueType('order');
+        amplitude.revenue(rev);
+        setStatus('Revenue: coffee_espresso x1 @ 4.5');
+      };
+
+      document.getElementById('flush').onclick = () => {
+        if (typeof amplitude.flush === 'function') {
+          amplitude.flush();
+        }
+        setStatus('Flush called 🚚');
+      };
+
+      // ===== EXAMPLE: Navigation link tracking =====
+      document.querySelectorAll('.nav-links a').forEach(link => {
+        link.addEventListener('click', function () {
+          amplitude.track('Link Clicked', {
+            link_text: this.textContent,
+            link_href: this.href,
+            is_external: this.target === '_blank'
+          });
+          setStatus(`Tracked: Link Clicked (${this.textContent})`);
         });
       });
-    });
 
-    // ===== EXAMPLE: Interactive divs =====
-    document.querySelectorAll('.interactive-div').forEach(div => {
-      div.addEventListener('click', function () {
-        amplitude.track('Div Clicked', {
-          div_id: this.id,
-          div_color: this.dataset.color,
-          div_text: this.textContent.trim()
+      const serializeFormData = (formData) => {
+        const result = {};
+        for (const [key, value] of formData.entries()) {
+          if (result[key] === undefined) {
+            result[key] = value;
+          } else if (Array.isArray(result[key])) {
+            result[key].push(value);
+          } else {
+            result[key] = [result[key], value];
+          }
+        }
+        return result;
+      };
+
+      // ===== EXAMPLE: Form + field changes =====
+      document.getElementById('demo-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        const formObject = serializeFormData(formData);
+        amplitude.track('Form Submitted', {
+          form_data: formObject,
+          form_fields_count: Object.keys(formObject).length
         });
-        setStatus(`Tracked: Div Clicked (${this.dataset.color})`);
-      });
-    });
-
-    // ===== HOMEWORK: TODOs (students implement) =====
-    document.getElementById('todo-add-to-cart').onclick = () => {
-      // TODO: amplitude.track('Add To Cart', { product_id: 'coffee_espresso', quantity: 1, price: 4.5 });
-      amplitude.track('Add To Cart', { 
-        product_id: 'coffee_espresso', 
-        quantity: 1, 
-        price: 4.5 
+        setStatus('Tracked: Form Submitted');
       });
 
-      console.log('[TODO] Add To Cart clicked');
-      setStatus('Tracked: Add To Cart');
-    };
-
-    document.getElementById('todo-checkout-started').onclick = () => {
-      // TODO: amplitude.track('Checkout Started', { cart_value: 4.5, items_count: 1 })
-      amplitude.track('Checkout Started', { 
-        cart_value: 4.5, 
-        items_count: 1 
+      document.querySelectorAll('input, select, textarea').forEach(field => {
+        field.addEventListener('change', function () {
+          amplitude.track('Form Field Changed', {
+            field_name: this.name || this.id,
+            field_type: this.type || this.tagName.toLowerCase(),
+            field_value_length: (this.value || '').length
+          });
+        });
       });
-      console.log('[TODO] Checkout Started clicked');
-      setStatus('Tracked: Checkout Started');
+
+      // ===== EXAMPLE: Interactive divs =====
+      document.querySelectorAll('.interactive-div').forEach(div => {
+        div.addEventListener('click', function () {
+          amplitude.track('Div Clicked', {
+            div_id: this.id,
+            div_color: this.dataset.color,
+            div_text: this.textContent.trim()
+          });
+          setStatus(`Tracked: Div Clicked (${this.dataset.color})`);
+        });
+      });
+
+      // ===== HOMEWORK: TODOs (students implement) =====
+      document.getElementById('todo-add-to-cart').onclick = () => {
+        amplitude.track('Add To Cart', { 
+          product_id: 'coffee_espresso', 
+          quantity: 1, 
+          price: 4.5 
+        });
+
+        console.log('[TODO] Add To Cart clicked');
+        setStatus('Tracked: Add To Cart');
+      };
+
+      document.getElementById('todo-checkout-started').onclick = () => {
+        amplitude.track('Checkout Started', { 
+          cart_value: 4.5, 
+          items_count: 1 
+        });
+        console.log('[TODO] Checkout Started clicked');
+        setStatus('Tracked: Checkout Started');
+      };
+
+      document.getElementById('todo-identify').onclick = () => {
+        const email = document.getElementById('email').value || 'user@example.com';
+        amplitude.setUserId(email);
+        const identify = new amplitude.Identify()
+          .set('plan', 'free')
+          .set('region', 'NA');
+        amplitude.identify(identify);
+        console.log('[TODO] Identify clicked');
+        setStatus(`Tracked: Identify (${email})`);
+      };
+
+      document.getElementById('todo-join-org').onclick = () => {
+        const orgId = 'acme-inc';
+        amplitude.setGroup('orgId', orgId);
+        const groupProps = new amplitude.Identify()
+          .set('plan_tier', 'pro')
+          .set('seats', 10);
+        amplitude.groupIdentify('orgId', orgId, groupProps);
+        console.log('[TODO] Join Org clicked');
+        setStatus(`Tracked: Group set (${orgId})`);
+      };
+
+      document.getElementById('todo-revenue').onclick = () => {
+        const r = new amplitude.Revenue()
+          .setProductId('coffee_espresso')
+          .setPrice(4.5)
+          .setQuantity(1)
+          .setRevenueType('order');
+        amplitude.revenue(r);
+        console.log('[TODO] Revenue clicked');
+        setStatus('Tracked: Revenue (coffee_espresso x1 @ 4.5)');
+      };
     };
 
-    document.getElementById('todo-identify').onclick = () => {
-      // TODO: const email = document.getElementById('email').value || 'user@example.com';
-      //       amplitude.setUserId(email);
-      //       amplitude.identify(new amplitude.Identify().set('plan','free'));
-      const email = document.getElementById('email').value || 'user@example.com';
-      amplitude.setUserId(email);
-      const identify = new amplitude.Identify()
-        .set('plan', 'free')
-        .set('region', 'NA');
-      amplitude.identify(identify);
-      console.log('[TODO] Identify clicked');
-      setStatus(`Tracked: Identify (${email})`);
-    };
-
-    document.getElementById('todo-join-org').onclick = () => {
-      // TODO: amplitude.setGroup('orgId', 'acme-inc');
-      //       amplitude.groupIdentify('orgId','acme-inc', new amplitude.Identify().set('plan_tier','pro'));
-      const orgId = 'acme-inc';
-      amplitude.setGroup('orgId', orgId);
-      const groupProps = new amplitude.Identify()
-        .set('plan_tier', 'pro')
-        .set('seats', 10);
-      amplitude.groupIdentify('orgId', orgId, groupProps);
-      console.log('[TODO] Join Org clicked');
-      setStatus(`Tracked: Group set (${orgId})`);
-    };
-
-    document.getElementById('todo-revenue').onclick = () => {
-      // TODO: const r = new amplitude.Revenue().setProductId('coffee_espresso').setPrice(4.5).setQuantity(1);
-      //       amplitude.revenue(r);
-      const r = new amplitude.Revenue()
-        .setProductId('coffee_espresso')
-        .setPrice(4.5)
-        .setQuantity(1)
-        .setRevenueType('order');
-      amplitude.revenue(r);
-      console.log('[TODO] Revenue clicked');
-      setStatus('Tracked: Revenue (coffee_espresso x1 @ 4.5)');
-    };
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+      bootstrapAnalytics();
+    } else {
+      window.addEventListener('DOMContentLoaded', bootstrapAnalytics);
+    }
   </script>
 </body>
 </html>
